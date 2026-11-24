@@ -105,10 +105,17 @@ def test_sync_posts_a_sheet_of_new_photos_of_each_person(archive, settings, monk
         Change("new", "Week 4", "clip.mov", "clip.mov", path=album / "clip.mov"),
     ])
 
+    originals = []
+    monkeypatch.setattr(main.gphotos, "upload_matches",
+                        lambda s, person, paths: originals.append((person, paths)))
+
     hits = main.find_people(settings, report)
 
     assert hits == {"kid": 1}
     assert len(uploads) == 1
+    # Google Photos gets the file in the mirror, not the copy rendered for Slack.
+    assert [(p, [Path(x).parent.parent.name for x in paths]) for p, paths in originals] == [
+        ("kid", ["Photos"])]
     person, count, albums, files = uploads[0]
     assert (person, count, albums) == ("kid", 1, ["Week 4 (September)"])
     assert len(files) == 1 and files[0].exists(), "the photo goes out as itself, not a sheet"

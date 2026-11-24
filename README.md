@@ -234,6 +234,31 @@ finds them through `list_people()`, `get_photos_of(person)` and
 `get_photos(..., person=)`. `FACE_THRESHOLD` (default 0.45) trades misses for false
 hits.
 
+### Keeping the child's photos in Google Photos
+
+Set `GPHOTOS_CLIENT_ID`, `GPHOTOS_CLIENT_SECRET` and `GPHOTOS_REFRESH_TOKEN` and every
+photo matched to a learned person is also added to a Google Photos album of theirs
+(`GPHOTOS_ALBUM`, default `{person} at school`) -- the original from the mirror, not
+the copy Slack gets. `.faces/gphotos.json` records what is there, so each photo goes
+up once. Like Slack, a failure is logged and never stops the sync.
+
+Create a Google Cloud project, enable the Photos Library API, publish the OAuth
+consent screen to production (a client left in "Testing" loses its refresh token
+after 7 days; publishing asks for a home page and a privacy policy URL, and no
+review is needed for personal use), and create a *Desktop app* OAuth client. Then:
+
+```shell
+# once, on a machine with a browser; prints the three lines for .env
+python app/gphotos.py auth --client-secret-file client_secret.json
+# on the server, from the data dir: backfill what was matched before
+cd ~/homeroom && ~/git/schoology-homeroom-assistant/.venv/bin/python ~/git/schoology-homeroom-assistant/app/gphotos.py upload alex
+```
+
+The only scope is `photoslibrary.appendonly`: it can add photos and cannot read the
+library. Two consequences: the album has to be shared by hand in Google Photos
+(once), and a false match has to be deleted there by hand. Uploads count against
+the account's storage.
+
 ## Configuration reference
 
 All settings live in the data dir's `.env`; `.env.example` lists every one with its
@@ -250,6 +275,7 @@ default. The groups:
 | Slack channel posts | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL`, `SLACK_MENTIONS` |
 | Materials and albums | `MATERIALS_SKIP_FOLDERS`, `MAX_MATERIAL_MB`, `SYNC_ALBUMS`, `ALBUM_ORIGINALS`, `MAX_ALBUM_MB` |
 | Faces | `FACE_THRESHOLD`, `FACE_MIN_PROMINENCE`, `FACE_MIN_SIZE`, `FACE_FRAME_BELOW`, `FACE_THREADS` |
+| Google Photos | `GPHOTOS_CLIENT_ID`, `GPHOTOS_CLIENT_SECRET`, `GPHOTOS_REFRESH_TOKEN`, `GPHOTOS_ALBUM` (`{person} at school`) |
 
 `LLM_PROVIDER=openai` and `EMBEDDING_BACKEND=openai` switch back to the OpenAI API
 (with `OPENAI_API_KEY`); the Slack bot is Claude only.
@@ -268,7 +294,7 @@ default. The groups:
 | `materials/Photos/<album>/` | class photos at original resolution |
 | `.semantic/qwen3-0.6b/`, `.textcache/` | the FAISS index with its embedding cache, and extracted PDF text |
 | `.models/` | the downloaded embedding model |
-| `.faces/` | face embeddings, learned people, matches |
+| `.faces/` | face embeddings, learned people, matches, and what was sent to Google Photos |
 | `.mcp-bot.json` | the bot's MCP client config (with the token), mode `600` |
 | `cron.log`, `mcp.log`, `slack-bot.log` | logs, trimmed nightly |
 | `error_screenshot.png` | the page the browser was on when a sign-in failed |

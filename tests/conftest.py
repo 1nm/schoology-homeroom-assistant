@@ -32,6 +32,10 @@ def isolated_env(monkeypatch):
         "TRANSLATION_MODEL",
         "DATA_DIR",
         "HEADLESS",
+        "GPHOTOS_CLIENT_ID",
+        "GPHOTOS_CLIENT_SECRET",
+        "GPHOTOS_REFRESH_TOKEN",
+        "GPHOTOS_ALBUM",
     ):
         monkeypatch.delenv(var, raising=False)
 

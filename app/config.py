@@ -104,6 +104,12 @@ class Settings:
     face_min_size: float
     face_min_prominence: float
 
+    # Google Photos: optional album of each learned person's photos (see gphotos.py).
+    gphotos_client_id: str
+    gphotos_client_secret: str
+    gphotos_refresh_token: str
+    gphotos_album: str
+
     @classmethod
     def load(cls) -> "Settings":
         load_dotenv(find_dotenv(usecwd=True))
@@ -176,6 +182,10 @@ class Settings:
             face_threshold=_get_number("FACE_THRESHOLD", 0.45),
             face_min_size=_get_number("FACE_MIN_SIZE", 0),
             face_min_prominence=_get_number("FACE_MIN_PROMINENCE", 0),
+            gphotos_client_id=_get("GPHOTOS_CLIENT_ID"),
+            gphotos_client_secret=_get("GPHOTOS_CLIENT_SECRET"),
+            gphotos_refresh_token=_get("GPHOTOS_REFRESH_TOKEN"),
+            gphotos_album=_get("GPHOTOS_ALBUM"),
         )
 
     @property

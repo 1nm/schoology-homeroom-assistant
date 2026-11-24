@@ -22,6 +22,7 @@ from auth import SchoologyAuth
 from config import ConfigError, Settings
 from mailer import notify_error, send_email
 import faces
+import gphotos
 import slack_notify
 from schoology import Post, SchoologyClient
 from schoology_api import SchoologyAPI
@@ -193,6 +194,8 @@ def find_people(settings: Settings, album_report: materials.SyncReport) -> dict[
             faces.render(settings.data_dir, m, 1600).save(files[-1], "JPEG", quality=85)
         albums = sorted({Path(m.path).parent.name for m in found})
         slack_notify.notify_photos(settings, person, len(found), albums, files)
+        # The originals, not the copies made for Slack.
+        gphotos.upload_matches(settings, person, [m.path for m in found])
     logger.info("Faces: %s", ", ".join(f"{k}={v}" for k, v in hits.items()))
     return hits
 
